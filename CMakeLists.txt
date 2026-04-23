@@ -14,7 +14,9 @@ add_library(RBaseLib SHARED
         writable.hpp
         writable.cpp
         machine_utils.cpp
-        machine_utils.hpp)
+        machine_utils.hpp
+        math_util.cpp
+        math_util.hpp)
 
 set_target_properties(RBaseLib PROPERTIES
         OUTPUT_NAME libbase

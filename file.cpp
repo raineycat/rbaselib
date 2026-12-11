@@ -8,11 +8,11 @@
 #if defined(_MSC_VER)
 #define stat(f,buf) _stat(f,buf)
 typedef struct _stat stat_struct;
-#elif defined(__linux__)
+#elif defined(__linux__) || defined(__MINGW32__)
 #include <sys/stat.h>
 typedef struct stat stat_struct;
 #else
-#define badbadbad
+#error Missing platform macro
 #endif
 
 namespace libbase {
@@ -20,17 +20,23 @@ namespace libbase {
         FILE* stdioHandle;
     };
 
-    bool File::exists(const std::string &path) {
-        if (FILE* f = fopen(path.c_str(), "rb")) {
+    bool File::exists(std::string_view path) {
+        if (FILE* f = fopen(path.data(), "rb")) {
             fclose(f);
             return true;
         }
         return false;
     }
 
-    std::string File::readAllText(const std::string &path) {
+    size_t File::getSize(std::string_view path) {
         stat_struct data;
-        stat(path.c_str(), &data);
+        stat(path.data(), &data);
+        return data.st_size;
+    }
+
+    std::string File::readAllText(std::string_view path) {
+        stat_struct data;
+        stat(path.data(), &data);
 
         std::string str(data.st_size, 0);
         File f(path, FileOpenMode::READ);
@@ -39,7 +45,11 @@ namespace libbase {
         return str;
     }
 
-    File::File(const std::string& path, FileOpenMode mode) {
+    void File::remove(std::string_view path) {
+        std::remove(path.data());
+    }
+
+    File::File(std::string_view path, FileOpenMode mode) {
         m_mode = mode;
 
         const char* stdioMode = nullptr;
@@ -55,9 +65,9 @@ namespace libbase {
         }
 
         m_opaque = new OpaqueFile;
-        m_opaque->stdioHandle = fopen(path.c_str(), stdioMode);
+        m_opaque->stdioHandle = fopen(path.data(), stdioMode);
         if (m_opaque->stdioHandle == nullptr) {
-            throw std::runtime_error(std::format("Failed to open file! [%d] %s", errno, strerror(errno)));
+            throw std::runtime_error(std::format("Failed to open file! [{}] {}", errno, strerror(errno)));
         }
     }
 
@@ -74,7 +84,7 @@ namespace libbase {
         }
     }
 
-    void File::seek(ssize_t pos, FileSeekMode mode) {
+    void File::seek(int64_t pos, FileSeekMode mode) {
         int origin = -1;
         switch (mode) {
             case FileSeekMode::START:
@@ -114,5 +124,13 @@ namespace libbase {
 
     bool File::eof() const {
         return feof(m_opaque->stdioHandle) != 0;
+    }
+
+    int64_t File::tell() const {
+#ifdef _WIN64
+        return _ftelli64(m_opaque->stdioHandle);
+#else
+        return ftello64(m_opaque->stdioHandle);
+#endif
     }
 }

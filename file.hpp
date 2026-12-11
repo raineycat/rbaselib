@@ -1,10 +1,11 @@
 #pragma once
 
-#include "api.hpp"
 #include "readable.hpp"
 #include "writable.hpp"
 
+#include <string_view>
 #include <string>
+#include <cstdint>
 
 namespace libbase {
     enum class FileOpenMode {
@@ -20,22 +21,25 @@ namespace libbase {
 
     struct OpaqueFile;
 
-    class _LIBBASE_EXPORT File : public Readable, public Writable {
+    class File : public Readable, public Writable {
         OpaqueFile* m_opaque = nullptr;
         FileOpenMode m_mode;
 
     public:
-        static bool exists(const std::string& path);
-        static std::string readAllText(const std::string& path);
+        static bool exists(std::string_view path);
+        static size_t getSize(std::string_view path);
+        static std::string readAllText(std::string_view path);
+        static void remove(std::string_view path);
 
-        File(const std::string& path, FileOpenMode mode);
+        File(std::string_view path, FileOpenMode mode);
         File(const File&) = delete;
         File(File&&) noexcept;
-        ~File();
+        ~File() override;
 
-        void seek(ssize_t pos, FileSeekMode mode = FileSeekMode::START);
+        void seek(int64_t pos, FileSeekMode mode = FileSeekMode::START);
         size_t read(void* buffer, size_t numBytes) override;
         size_t write(const void* buffer, size_t numBytes) override;
         bool eof() const;
+        int64_t tell() const;
     };
 }

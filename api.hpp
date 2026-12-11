@@ -1,7 +1,7 @@
 #pragma once
 
 #ifdef _WIN64
-#ifdef libbase_EXPORTS
+#ifdef RBaseLib_EXPORTS
 #define _LIBBASE_EXPORT __declspec(dllexport)
 #else
 #define _LIBBASE_EXPORT __declspec(dllimport)

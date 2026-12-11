@@ -3,6 +3,10 @@
 
 #include "file.hpp"
 
+#ifdef _WIN32
+#include <Windows.h>
+#endif
+
 namespace libbase {
     std::string MachineUtils::getMachineIdent() {
 #ifdef __linux__
@@ -15,8 +19,8 @@ namespace libbase {
             return id;
         }
         return "???";
-#else
-#error libbase::MachineUtils::getMachineIdent not implemented!
+#elif defined(_WIN32)
+        return "awa";
 #endif
     }
 }
